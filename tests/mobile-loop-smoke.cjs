@@ -2,24 +2,29 @@
 // undo after an edit, "Log this again now" and the undo timer on toasts.
 // Serve the folder first (npm start), or set KHARCHA_URL (file:// works too), then:
 //   node tests/mobile-loop-smoke.cjs [screenshot-dir]
+// On a TEST phone (it replaces the app's data!): adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>,
+// then PHONE_CDP=http://localhost:9333 node tests/mobile-loop-smoke.cjs
 const { chromium } = require('playwright');
 const shots = process.argv[2];
 (async () => {
-  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  const p = await ctx.newPage();
+  const phone = process.env.PHONE_CDP;
+  const b = phone ? await chromium.connectOverCDP(phone) : await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
+  const ctx = phone ? b.contexts()[0] : await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const p = phone ? ctx.pages()[0] : await ctx.newPage();
   const errs = [], fail = m => errs.push(m);
   p.on('pageerror', e => fail('pageerror: ' + e.message));
-  p.on('console', m => { if (m.type() === 'error' && !/service ?worker|sw\.js/i.test(m.text())) fail('console: ' + m.text()); });
+  p.on('console', m => { if (m.type() === 'error' && !/service ?worker|sw\.js|fetching the script/i.test(m.text())) fail('console: ' + m.text()); });
   p.on('dialog', d => d.accept());
-  await p.addInitScript(() => {
-    if (localStorage.getItem('kharcha.v1')) return;
+  const seed = (force) => {
+    if (!force && localStorage.getItem('kharcha.v1')) return;
     const D = 864e5, now = Date.now(), tx = [], cats = ['food', 'travel', 'shopping', 'bills'];
     for (let i = 0; i < 300; i++) tx.push({ id: 't' + i, amt: 40 + (i * 37) % 700, cat: cats[i % 4], note: ['Chai', 'Metro', 'Shoes', 'Electricity'][i % 4], mode: 'UPI', ts: now - i * 0.45 * D - 3600e3, src: 'manual' });
     localStorage.setItem('kharcha.v1', JSON.stringify({ v: 1, created: now - 200 * D, settings: { name: 'Test', income: 40000, saveTarget: 8000, startDay: 1, currency: '₹', theme: 'dark', onboarded: true, catsV2: true, seenVersion: '9.9.9', wrapSeen: 'x', permLater: true },
       tx, goals: [], saves: [], subs: [], friends: [], bills: [], settles: [] }));
-  });
-  await p.goto(process.env.KHARCHA_URL || 'http://127.0.0.1:8080/index.html');
+  };
+  if (phone) { await p.evaluate(seed, true); await p.reload(); }
+  else await p.addInitScript(seed, false);
+  if (!phone) await p.goto(process.env.KHARCHA_URL || 'http://127.0.0.1:8080/index.html');
   await p.waitForTimeout(900);
   if (await p.locator('#sheet.show').count()) { await p.locator('#sheet [data-act=close], #sheet button:has-text("Done")').first().click().catch(() => {}); await p.waitForTimeout(400); }
   const shot = async n => { if (shots) await p.screenshot({ path: `${shots}/${n}.png` }); };
@@ -72,7 +77,7 @@ const shots = process.argv[2];
     await p.locator('[data-act=seeall]').click(); await p.waitForTimeout(500);
     if (!(await p.locator('#histq').count())) throw new Error('See all did not open History');
   });
-  await b.close();
+  if (!phone) await b.close(); else await b.close().catch(() => {});
   if (errs.length) { console.log('FAIL\n' + errs.join('\n')); process.exit(1); }
   console.log('mobile-loop smoke: all passed');
 })();
