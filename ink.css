@@ -223,3 +223,20 @@ nav.tabs .ind.mv::before { animation: indstretch .5s var(--spring); }
 h2.hlink { display: flex; justify-content: space-between; align-items: baseline; }
 h2.hlink button { font: inherit; letter-spacing: .06em; color: var(--pop); padding: 4px 2px; transition: transform .3s var(--spring); }
 h2.hlink button:active { transform: translateX(4px) scale(.96); }
+
+/* 30-round loop: month pace card */
+.pace .pace-big { font-family: var(--display, inherit); font-size: 26px; line-height: 1.1; }
+.pace-chip { font-weight: 700; }
+.pace.pace-ok .pace-chip { background: color-mix(in srgb, var(--good, #5dffb0) 22%, var(--panel-2)); }
+.pace.pace-bad .pace-chip { background: color-mix(in srgb, var(--bad, #ff5d6c) 26%, var(--panel-2)); }
+.pace-g { width: 100%; height: 84px; display: block; margin: 10px 0 6px; overflow: visible; }
+.pace-budget { stroke: var(--mute); stroke-width: 1.5; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
+.pace-ideal { stroke: var(--mute); stroke-width: 1.5; opacity: .45; fill: none; vector-effect: non-scaling-stroke; }
+.pace-proj { stroke: var(--accent, #5dffb0); stroke-width: 2.5; stroke-dasharray: 6 6; fill: none; vector-effect: non-scaling-stroke; animation: pace-march 1.4s linear infinite; }
+.pace.pace-bad .pace-proj { stroke: var(--bad, #ff5d6c); }
+.pace-line { stroke: var(--accent, #5dffb0); stroke-width: 3.5; fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pace-draw .9s .1s cubic-bezier(.2,.9,.2,1) forwards; }
+.pace-dot { fill: var(--accent, #5dffb0); stroke: #000; stroke-width: 2; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: pace-pop .5s .9s cubic-bezier(.34,1.8,.5,1) both; }
+@keyframes pace-draw { to { stroke-dashoffset: 0; } }
+@keyframes pace-march { to { stroke-dashoffset: -12; } }
+@keyframes pace-pop { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .pace-line { animation: none; stroke-dashoffset: 0; } .pace-proj, .pace-dot { animation: none; } }
