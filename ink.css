@@ -191,3 +191,35 @@ nav.tabs .fab.boing { animation: boing .6s var(--spring); }
 @media (prefers-reduced-motion: reduce) { .bar.bad > i, .bar.warn > i, .pill.in, .pill.out { animation: none; } .stamp b { animation: none; } }
 .list button.item:not(.swiping):not(.gone)::after { display: none; }
 html, body { overflow-x: clip; }
+
+/* mobile loop (Dec 2026): history search, paging, month heads, undo timer */
+.hcount { margin: -2px 4px 6px; font-family: var(--mono); letter-spacing: .04em; }
+.list .item mark { background: var(--pop, var(--accent)); color: var(--k, #000); border-radius: 5px; padding: 0 3px; box-shadow: 2px 2px 0 var(--k, #000); }
+.mhead { display: flex; justify-content: space-between; align-items: baseline; margin: 30px 2px 4px; padding: 10px 14px; border: var(--kb); border-radius: 14px; background: var(--panel-2); box-shadow: var(--ks); font: 400 20px var(--display); }
+.mhead span:last-child { font: 600 13px var(--mono); color: var(--mute); }
+.btn.more { margin-top: 14px; }
+.btn.again { margin-top: 10px; }
+/* rows that appear (Show older, undo, a new spend) slide in; on a tab switch they cascade */
+.list .item { animation: rowin .42s var(--spring) backwards; }
+.list .item:nth-child(2) { animation-delay: .03s; } .list .item:nth-child(3) { animation-delay: .06s; } .list .item:nth-child(4) { animation-delay: .09s; } .list .item:nth-child(n+5) { animation-delay: .12s; }
+@keyframes rowin { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.list .item.fresh { animation: stampin .7s var(--spring); }
+/* undo toasts show how long the Undo stays */
+.toast.act { overflow: hidden; }
+.toast.act.run::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: currentColor; opacity: .45; transform-origin: left; animation: ttime var(--tt, 5000ms) linear both; }
+@keyframes ttime { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .list .item, .hcount, .toast.act.run::after { animation: none; } }
+/* while a sheet is dragged down, its handle stretches as a hint */
+
+.sheet.drag .grab { width: 64px; background: var(--pop); }
+.grab { transition: width .35s var(--spring), background .2s; }
+html.sheet-open .scrim { transition: opacity .3s; }
+/* tab indicator stretches toward the new tab, then snaps back */
+nav.tabs .ind.mv::before { animation: indstretch .5s var(--spring); }
+@keyframes indstretch { 35% { width: 58px; height: 3px; } 70% { width: 24px; height: 5px; } }
+/* day headers stay pinned while you scroll a long history */
+#app .day { position: sticky; top: 0; z-index: 3; margin-left: -6px; margin-right: -6px; padding: 8px 10px; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 0 0 10px 10px; }
+@media (prefers-reduced-motion: reduce) { nav.tabs .ind.mv::before, .grab { animation: none; transition: none; } }
+h2.hlink { display: flex; justify-content: space-between; align-items: baseline; }
+h2.hlink button { font: inherit; letter-spacing: .06em; color: var(--pop); padding: 4px 2px; transition: transform .3s var(--spring); }
+h2.hlink button:active { transform: translateX(4px) scale(.96); }
