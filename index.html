@@ -558,6 +558,35 @@ function calc() {
   const skipCount = S.saves.filter(s => s.kind === 'skip').length;
   return { p, txP, spent, spentToday, income, target, spendable, daysLeft, allowToday, leftToday, savedP, skippedP, skippedAll, skipCount };
 }
+// Month pace (30-round loop): where this month is heading at today's rate, drawn as a line against the budget
+function paceCard(c) {
+  const p = c.p, now = Date.now(), t0 = +startOfDay(now);
+  const total = Math.max(1, Math.round((p.end - p.start) / DAY)), el = Math.max(1, Math.round((t0 - p.start) / DAY));
+  if (el < 3 || !c.spendable) return '';
+  const days = new Array(total).fill(0);
+  c.txP.forEach(t => { const i = Math.floor((t.ts - p.start) / DAY); if (i >= 0 && i < total) days[i] += t.amt; });
+  let run = 0; const cum = days.slice(0, el + 1).map(v => (run += v));
+  const before = cum[el - 1] || 0, rate = before / el;
+  const proj = Math.round(c.spent + rate * Math.max(0, total - el - 1));
+  const diff = Math.round(c.spendable - proj), ok = diff >= 0;
+  const W = 300, H = 74, top = Math.max(c.spendable, proj, c.spent) * 1.08 || 1;
+  const x = i => (i / (total - 1 || 1) * W).toFixed(1), y = v => (H - v / top * H).toFixed(1);
+  const line = cum.map((v, i) => `${i ? 'L' : 'M'}${x(i)} ${y(v)}`).join('');
+  const lastX = x(Math.min(el, total - 1)), lastY = y(cum[cum.length - 1]);
+  const over = !ok ? cum.findIndex((v, i) => i >= el - 1 && v > c.spendable) : -1;
+  const hitDay = !ok ? Math.min(total, el + Math.ceil(Math.max(0, c.spendable - c.spent) / Math.max(rate, 1))) : 0;
+  const hitDate = hitDay ? new Date(+p.start + hitDay * DAY).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
+  return `<div class="card pace ${ok ? 'pace-ok' : 'pace-bad'}"><div class="row"><div class="grow"><div class="small muted">At this pace, by month end</div>
+      <div class="bold pace-big" data-count="${proj}">${money(proj, { dec: false })}</div></div>
+      <span class="chip pace-chip">${ok ? money(diff, { dec: false }) + ' to spare' : money(-diff, { dec: false }) + ' over'}</span></div>
+    <svg class="pace-g" viewBox="-2 -4 ${W + 4} ${H + 8}" preserveAspectRatio="none" aria-hidden="true">
+      <line class="pace-budget" x1="0" x2="${W}" y1="${y(c.spendable)}" y2="${y(c.spendable)}"/>
+      <path class="pace-ideal" d="M0 ${H}L${W} ${y(c.spendable)}"/>
+      <path class="pace-proj" d="M${lastX} ${lastY}L${W} ${y(proj)}"/>
+      <path class="pace-line" pathLength="1" d="${line}"/>
+      <circle class="pace-dot" cx="${lastX}" cy="${lastY}" r="4.5"/></svg>
+    <div class="small muted">${ok ? `Spending ${money(rate, { dec: false })} a day. Keep it under ${money(Math.max(0, c.allowToday), { dec: false })} a day and you finish under budget.` : `Spending ${money(rate, { dec: false })} a day: the budget runs out around ${hitDate}. Under ${money(Math.max(0, c.allowToday), { dec: false })} a day keeps you on track.`}</div></div>`;
+}
 function streak() {
   // Under-budget streak: days in a row where spending stayed under the average daily allowance.
   // Without an income set, it becomes a logging streak (days with at least one entry or skip).
@@ -671,6 +700,8 @@ function viewHome() {
       <div class="line">Add your monthly income in Setup to see how much is safe to spend each day.</div>
       <button class="btn block" style="margin-top:12px" data-tab="settings">Set my income</button></div>`;
   }
+
+  if (c.income) h += paceCard(c);
 
   // save first
   if (c.target) {
@@ -1283,8 +1314,9 @@ function cashForm() {
 }
 
 /* ---------- version, what's new, monthly wrap-up ---------- */
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const CHANGES = [
+  ['📈', 'Month pace', 'Home now draws where this month is heading at today’s rate, next to your budget, and warns you early if the money runs out before the month does.'],
   ['🔎', 'Smarter search', 'In History, type >500, <100 or 100-500 to filter by amount. Matches light up and you see how many there are.'],
   ['↩️', 'Undo an edit', 'Changed an amount by mistake? The Updated message has Undo and shows the old and new amount.'],
   ['↻', 'Log this again', 'Open any old expense and tap Log this again now to repeat it for today.'],
